@@ -1,0 +1,45 @@
+services:
+  proxy:
+    image: nginx:1.27.3-alpine
+    ports:
+      - "${PROXY_PUERTO:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    networks:
+      - frontend
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      COCINA_HOST: cocina
+      COCINA_PUERTO: ${COCINA_PUERTO:-9000}
+      COCINA_TIEMPO_ESPERA: ${COCINA_TIEMPO_ESPERA:-5}
+    deploy:
+      replicas: ${API_REPLICAS:-2}
+    depends_on:
+      - cocina
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  cocina:
+    build:
+      context: .
+      dockerfile: Dockerfile.cocina
+    environment:
+      COCINA_PUERTO: ${COCINA_PUERTO:-9000}
+      COCINA_DEMORA: ${COCINA_DEMORA:-2}
+    networks:
+      - backend
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+    internal: true

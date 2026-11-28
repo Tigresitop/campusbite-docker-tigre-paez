@@ -1,0 +1,13 @@
+﻿== 1) Crear un pedido y consultarlo 6 veces ==
+Pedido creado: 86e8b28a-d5a2-4845-ad03-e02ae27705b2
+Consulta 1 : 404
+Consulta 2 : 200
+Consulta 3 : 404
+Consulta 4 : 200
+Consulta 5 : 404
+Consulta 6 : 200
+== 2) Repetir el mismo POST con la misma Idempotency-Key 4 veces ==
+Envio 1 : id = 1389d157-f846-498b-ab4b-f328633a87e1
+Envio 2 : id = 86e8b28a-d5a2-4845-ad03-e02ae27705b2
+Envio 3 : id = 1389d157-f846-498b-ab4b-f328633a87e1
+Envio 4 : id = 86e8b28a-d5a2-4845-ad03-e02ae27705b2

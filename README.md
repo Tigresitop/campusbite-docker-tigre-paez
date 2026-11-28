@@ -1,153 +1,66 @@
-# Pedidos de cafetería
+# CampusBite en contenedores
 
-API REST de una práctica de sistemas distribuidos. Permite crear pedidos,
-consultar su estado y repetir un envío sin duplicar el pedido dentro de un mismo
-proceso. FastAPI define las rutas, Pydantic valida los datos y Uvicorn recibe las
-solicitudes HTTP.
+Práctica de Dockerización de Sistemas Distribuidos (UPS).
+Integrantes: John Tigre y Mateo Páez.
 
-## Instalar y arrancar en Windows PowerShell
+## Origen del código
+Este repositorio parte del CampusBite de la Práctica 01 del grupo Cobos, Párraga y Páez
+(https://github.com/MattxPz/mecanismos-comunicacion-cobos-parraga-paez).
+Los commits hasta el 19/11/2026 corresponden a esa práctica. Desde el 28/11/2026,
+los commits son de esta práctica. La documentación anterior está en `docs/practica01/`.
 
-Necesitas **Python 3.13** disponible como `python`. La instalación de dependencias
-requiere acceso al índice de paquetes que usa pip. Abre PowerShell en la raíz
-del proyecto, donde están `requirements.txt` y la carpeta `app`:
+## Requisitos
+- Docker Desktop (Docker Engine y Docker Compose v2) abierto.
 
-```powershell
-python --version
-python -m venv .venv
-.\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\uvicorn.exe app.main:app
-```
-
-Uvicorn escucha en **`http://127.0.0.1:8000`**. Si el puerto está ocupado,
-puedes arrancar en el **8001** y usar ese puerto también en `$api`:
+## Levantar el sistema
+Desde la raíz del repositorio:
 
 ```powershell
-.\.venv\Scripts\uvicorn.exe app.main:app --port 8001
+docker compose up -d --build
 ```
 
-Para detener tu servidor, pulsa `Ctrl+C` en la ventana donde lo arrancaste.
-La opción `--reload` es útil al desarrollar. Reinicia la aplicación al detectar
-cambios en el código y borra los pedidos y las claves guardados en memoria.
+Luego abre **http://localhost:8080**.
 
-## Arrancar el servicio de cocina TCP
-
-Cocina es un proceso aparte que recibe los pedidos por TCP, registra el cobro
-en caja y emite la factura. En otra ventana de PowerShell, desde la raíz:
+Para ver el estado y los logs:
 
 ```powershell
-.\.venv\Scripts\python.exe -m cocina.servidor --puerto 9000 --demora 2
+docker compose ps
+docker compose logs -f
 ```
 
-`--demora` son los segundos que tarda en preparar cada pedido. Detenlo con
-`Ctrl+C`. Al arrancar, la API registra el cliente TCP y envía cada pedido
-nuevo a cocina en segundo plano: el pedido pasa de `pendiente` a `en_cocina`
-y luego a `listo` (con `factura` y `cobro`). Si cocina no está encendida, el
-pedido queda en `error_cocina` con el motivo en `error` y la API sigue
-funcionando. La API lo busca en `127.0.0.1:9000` y espera como máximo 5 s; se
-puede cambiar con las variables `COCINA_HOST`, `COCINA_PUERTO` y
-`COCINA_TIEMPO_ESPERA` antes de arrancar Uvicorn. El protocolo está descrito
-en el [ADR de sockets TCP](docs/adr-sockets-tcp.md).
-
-## Crear, consultar y repetir un pedido
-
-En otra ventana de PowerShell ejecuta el bloque completo. Conserva la misma
-clave y el mismo cuerpo durante el reintento:
+Para detenerlo:
 
 ```powershell
-$api = 'http://127.0.0.1:8000'
-curl.exe -i "$api/health"
-
-$solicitud = @{
-    Method = 'Post'
-    ContentType = 'application/json'
-    Headers = @{ 'Idempotency-Key' = [guid]::NewGuid().ToString() }
-    Body = '{"cliente":"Ana","productos":[{"nombre":"Cafe","cantidad":2,"precio":"2.50"}]}'
-}
-
-$alta = iwr "$api/pedidos" @solicitud -UseBasicParsing
-$pedido = $alta.Content | ConvertFrom-Json
-$alta.StatusCode
-$pedido
-
-$consulta = iwr "$api/pedidos/$($pedido.id)" -UseBasicParsing
-$consulta | Select-Object StatusCode, Content
-
-$reintento = iwr "$api/pedidos" @solicitud -UseBasicParsing
-$reintento.StatusCode
-($reintento.Content | ConvertFrom-Json).id -eq $pedido.id
+docker compose down
 ```
 
-| Operación | Resultado esperado |
-| --- | --- |
-| `GET /health` | `200` con `{"status":"ok"}` |
-| Crear con clave nueva | `201`, ID nuevo, estado `pendiente` y total `"5.00"` en el ejemplo |
-| Consultar el ID creado | `200` con el pedido y su último estado guardado |
-| Conectar a `/ws` por WebSocket | Conexión aceptada. Cuando cocina deja un pedido `listo`, recibe `{"id": ..., "estado": "listo"}` |
-| `GET /estadisticas` | `200` con `pedidos_listos` e `importe_total` de los pedidos en `listo` |
-| `GET /pedidos` | `200` con la lista de pedidos guardados, en orden de creación |
-| Repetir la clave y los mismos datos validados | `200` con el mismo ID. La comparación del ejemplo imprime `True` |
-| Reusar la clave con datos válidos distintos | `409` |
-| Consultar un ID inexistente | `404` |
-| Omitir la clave, enviarla en blanco o enviar datos inválidos | `422` |
+## Servicios
+| Servicio | Qué hace | Puerto | Publicado en el PC |
+| --- | --- | --- | --- |
+| `proxy` | Nginx. Única entrada; reparte entre las réplicas de la API | 80 | Sí, `8080` |
+| `api` | FastAPI: REST, página web y WebSocket. 2 réplicas | 8000 | No |
+| `cocina` | Servidor TCP: prepara el pedido, cobra y factura | 9000 | No |
+| `db` | PostgreSQL *(pendiente)* | 5432 | No |
 
-Genera una clave nueva al crear otro pedido. Cada pedido requiere un cliente y
-al menos un producto con nombre, cantidad entera entre 1 y 2 147 483 647 y
-precio unitario positivo. El precio admite hasta diez dígitos enteros y dos
-decimales. Usa texto como `"2.50"` para enviarlo con precisión. Los importes de
-la respuesta son texto con dos decimales. La comparación usa los datos
-validados. `"2.50"` y `2.5` representan el mismo precio. Cambiar el orden de
-los productos sí cambia los datos. Consulta el contrato en `/docs` o
-`/openapi.json` en el mismo puerto.
+## Configuración
+Las variables tienen valores por defecto en `docker-compose.yml`. Para cambiarlas,
+copia `.env.example` como `.env` y edítalo:
 
-La API también sirve una página web en `http://127.0.0.1:8000/`. Su formulario
-crea un pedido de un producto con `POST /pedidos` y una clave nueva por envío.
-La lista usa `GET /pedidos` y se recarga tras crear o con el botón
-**Actualizar**. Está en `app/pagina.py` y usa solo HTML, CSS y JavaScript del
-navegador.
+| Variable | Por defecto | Para qué |
+| --- | --- | --- |
+| `PROXY_PUERTO` | 8080 | Puerto del sistema en el PC |
+| `API_REPLICAS` | 2 | Número de réplicas de la API |
+| `COCINA_PUERTO` | 9000 | Puerto TCP de cocina (lo usan cocina y la API) |
+| `COCINA_TIEMPO_ESPERA` | 5 | Segundos que la API espera a cocina |
+| `COCINA_DEMORA` | 2 | Segundos que tarda cocina en preparar un pedido |
 
-## Alcance y límites
+Después de cambiar `.env`, aplica con `docker compose up -d`. Si cambias
+`API_REPLICAS`, reinicia también el proxy: `docker compose restart proxy`.
 
-- Los pedidos y las claves se pierden al detener, reiniciar o recargar Uvicorn.
-  Varios workers tienen memorias independientes. Ejecuta un solo proceso para
-  que todos los reintentos consulten el mismo registro.
-- La API está conectada con el servicio de cocina TCP (`cocina/`), que
-  registra caja y facturación. Cuando cocina deja un pedido `listo`, la API
-  lo avisa por WebSocket a la página web, que también muestra las
-  estadísticas.
-- `app/main.py` registra el cliente de cocina en el arranque (`lifespan`). Las
-  pruebas arrancan Uvicorn con `lifespan="off"` y registran sus propios
-  sustitutos o una cocina de prueba en un puerto libre.
-
-## Contratos para integrar
-
-La API guarda el pedido y su clave antes de programar, en segundo plano,
-`app.state.procesar_pedido(pedido_id)`. La tarea se programa solo al crear.
-Si el procesador lanza una excepción, la API guarda `error_cocina`, salvo
-cuando el estado ya es `listo`.
-
-| Módulo | Acuerdo pendiente con el equipo |
-| --- | --- |
-| Cocina TCP | Integrado. `app/main.py` registra `app.state.procesar_pedido = crear_procesador(pedidos, bloqueo_pedidos, al_listo=avisar_pedido_listo)` al arrancar. Estados: `pendiente` → `en_cocina` → `listo` (con `factura` y `cobro`) o `error_cocina` (con `error`). La llamada de red se hace fuera del bloqueo de pedidos. |
-| Avisos WebSocket | `app/avisos.py` expone `ws://127.0.0.1:8000/ws` y `manager = ConnectionManager()` con `conectar`, `desconectar` y `broadcast(mensaje)`. Integrado con cocina: el procesador llama a `avisar_pedido_listo` desde su hilo después de guardar `listo`, y se envía `{"id": ..., "estado": "listo"}`. La página muestra un aviso. Ver el [ADR de WebSockets](docs/adr-websockets.md). Guardar `listo` antes de enviar el aviso. `crear_procesador` acepta `al_listo(pedido)`, que se llama después de guardar `listo`; si lanza una excepción, se registra en el log y el pedido sigue `listo`. |
-| Cliente web | Página básica integrada en `GET /` (mismo origen, sin CORS). Conservar el ID para consultar y la clave con el cuerpo para reintentar. Recibe los avisos por `/ws`. La API aún no configura CORS para clientes en otro origen. |
-| Estadísticas | `GET /estadisticas` lee el almacén en memoria y devuelve `{"pedidos_listos": n, "importe_total": "x.yy"}`: cuenta los pedidos con `estado` igual a `"listo"` y suma su campo `total` con `Decimal`. La página lo muestra y lo recarga junto con la lista. |
-
-## Pruebas y documentos
-
-Desde la raíz del proyecto:
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-- [Evidencia de la prueba de pedido duplicado](docs/prueba-pedido-duplicado.md)
-- [Evidencia de la prueba de cocina detenida](docs/prueba-cocina-detenida.md)
-- [Evidencia de la prueba de cliente WebSocket desconectado](docs/prueba-cliente-desconectado.md)
-- [Mapa de microservicios](docs/mapa-microservicios.md)
-- [ADR de sockets TCP](docs/adr-sockets-tcp.md)
-- [ADR de WebSockets](docs/adr-websockets.md)
-- [ADR comparativo: TCP y WebSockets frente a las alternativas](docs/adr-comparativo.md)
-- [Escenarios de calidad y mediciones](docs/escenarios-calidad.md)
-- [Contexto C4](docs/contexto-c4.md)
-- [ADR provisional de REST](docs/adr-rest.md)
-- [Bitácora](docs/bitacora-ia.md)
+## Documentación
+- [Diagrama de despliegue](docs/diagrama-despliegue.png)
+- [ADR-01: estado y base de datos](docs/ADR-01_estado_base_de_datos.md) *(pendiente)*
+- [ADR-02: redes y exposición de servicios](docs/ADR-02_redes_y_exposicion.md)
+- [ADR-03: escalado](docs/ADR-03_escalado.md) *(pendiente)*
+- [Evidencias](docs/EVIDENCIAS.md)
+- [Bitácora de IA](docs/bitacora-ia.md) *(pendiente)*
