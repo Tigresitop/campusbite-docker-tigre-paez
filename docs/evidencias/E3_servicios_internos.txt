@@ -1,0 +1,20 @@
+﻿== Contenedores y puertos publicados ==
+NAME                         PORTS
+campusbite-docker-api-1      8000/tcp
+campusbite-docker-api-2      8000/tcp
+campusbite-docker-cocina-1   9000/tcp
+campusbite-docker-proxy-1    0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+== Desde mi PC (fuera de Docker) ==
+localhost:8080 (proxy):  True
+localhost:8000 (api):    False
+localhost:9000 (cocina): False
+== Desde el contenedor proxy (solo red frontend) hacia cocina ==
+docker : nc: bad address 'cocina'
+En línea: 11 Carácter: 3
++   docker compose exec proxy nc -zv -w 3 cocina 9000 2>&1
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (nc: bad address 'cocina':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+== Desde un contenedor api (redes frontend y backend) hacia cocina ==
+api a cocina: conecta

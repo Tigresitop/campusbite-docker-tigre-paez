@@ -36,3 +36,35 @@ otra petición se coló en medio.
 - [Logs de la API y cocina](evidencias/E1_logs.txt)
 - [Página: estadísticas con 1 pedido y tabla vacía](evidencias/E1_tabla_vacia.png)
 - [Página: tabla con el pedido y estadísticas en 0](evidencias/E1_estadisticas_en_cero.png)
+
+
+## E2: Los datos persisten al bajar y volver a levantar el sistema
+
+*Pendiente*
+
+## E3: Los servicios internos no se alcanzan desde fuera
+
+**Objetivo:** comprobar que el proxy es el único punto de entrada y que las redes separan a los servicios.
+
+**Cómo se hizo:** con el sistema levantado se revisaron los puertos publicados con
+`docker compose ps`, se probó la conexión desde el PC con `Test-NetConnection`, y desde dentro
+de los contenedores `proxy` y `api` se intentó conectar con Cocina.
+
+**Resultado:**
+- Solo `proxy` publica un puerto en el PC (`8080`). La API (`8000`) y Cocina (`9000`) no.
+- Desde el PC: `8080` responde, `8000` y `9000` no.
+- Desde el contenedor `proxy`: `nc: bad address 'cocina'`; ni siquiera encuentra el nombre.
+- Desde un contenedor `api`: se conecta con Cocina sin problema.
+
+**Explicación:** en el compose solo `proxy` tiene `ports`, así que es lo único que se publica.
+Hay dos redes: `frontend` (proxy y API) y `backend` (API y Cocina; luego también la base de datos).
+El proxy solo está en `frontend`, por eso no puede ver a Cocina. La API está en las dos redes
+y es la única que habla con Cocina. Además, `backend` es `internal: true`, así que no tiene salida
+a internet (ver ADR-02).
+
+**Archivos:**
+- [Salida de las pruebas](evidencias/E3_servicios_internos.txt)
+
+## E4: Detener un contenedor mientras se crean pedidos
+
+*Pendiente*
