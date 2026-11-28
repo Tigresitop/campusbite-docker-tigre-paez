@@ -11,6 +11,8 @@ COPY cocina ./cocina
 
 USER appuser
 
+ENV COCINA_PUERTO=9000
+
 EXPOSE 9000
 
-CMD ["python", "-m", "cocina.servidor", "--host", "0.0.0.0", "--puerto", "9000"]
+CMD ["python", "-m", "cocina.servidor", "--host", "0.0.0.0"]

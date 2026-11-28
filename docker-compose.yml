@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      COCINA_HOST: cocina
+      COCINA_PUERTO: ${COCINA_PUERTO:-9000}
+      COCINA_TIEMPO_ESPERA: ${COCINA_TIEMPO_ESPERA:-5}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - cocina
+    restart: unless-stopped
+
+  cocina:
+    build:
+      context: .
+      dockerfile: Dockerfile.cocina
+    environment:
+      COCINA_PUERTO: ${COCINA_PUERTO:-9000}
+      COCINA_DEMORA: ${COCINA_DEMORA:-2}
+    restart: unless-stopped
