@@ -18,7 +18,7 @@ from app.cliente_cocina import (
     enviar_a_cocina,
 )
 from app.main import app
-from app.pedidos import bloqueo_pedidos, claves_idempotencia, pedidos
+from tests.bd import vaciar_bd
 from cocina.servidor import Cocina, ServidorCocina
 
 
@@ -148,8 +148,7 @@ class APIConCocinaTest(unittest.TestCase):
     """Recorrido REST → TCP con la API y la cocina reales."""
 
     def setUp(self):
-        self.enterContext(patch.dict(pedidos, clear=True))
-        self.enterContext(patch.dict(claves_idempotencia, clear=True))
+        vaciar_bd()
 
         escucha = self.enterContext(socket.socket())
         escucha.bind((HOST, 0))
@@ -173,7 +172,7 @@ class APIConCocinaTest(unittest.TestCase):
         self.assertFalse(self.hilo.is_alive(), "Uvicorn no se detuvo")
 
     def usar_cocina(self, puerto, tiempo_espera):
-        procesador = crear_procesador(pedidos, bloqueo_pedidos, HOST, puerto, tiempo_espera)
+        procesador = crear_procesador(HOST, puerto, tiempo_espera)
         if getattr(self, "cocina_registrada", False):
             # Ya hay un patch activo que restaurará app.state al terminar.
             app.state.procesar_pedido = procesador

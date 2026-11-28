@@ -18,7 +18,7 @@ from app import main
 from app.avisos import ConnectionManager, avisar_pedido_listo, manager
 from app.cliente_cocina import crear_procesador
 from app.main import app
-from app.pedidos import bloqueo_pedidos, claves_idempotencia, pedidos
+from tests.bd import vaciar_bd
 from cocina.servidor import Cocina, ServidorCocina
 
 
@@ -90,8 +90,7 @@ class WebSocketTest(unittest.TestCase):
 
     def setUp(self):
         self.enterContext(patch.object(manager, "conexiones", []))
-        self.enterContext(patch.dict(pedidos, clear=True))
-        self.enterContext(patch.dict(claves_idempotencia, clear=True))
+        vaciar_bd()
         self.iniciar_cocina()
 
         escucha = self.enterContext(socket.socket())
@@ -127,7 +126,7 @@ class WebSocketTest(unittest.TestCase):
 
         self.addCleanup(detener)
         procesador = crear_procesador(
-            pedidos, bloqueo_pedidos, "127.0.0.1", cocina.server_address[1], 3,
+            "127.0.0.1", cocina.server_address[1], 3,
             al_listo=avisar_pedido_listo,
         )
         self.enterContext(patch.object(app.state, "procesar_pedido", procesador, create=True))
