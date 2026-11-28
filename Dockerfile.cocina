@@ -1,0 +1,16 @@
+FROM python:3.13.1-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN useradd --create-home --uid 1000 appuser
+
+COPY cocina ./cocina
+
+USER appuser
+
+EXPOSE 9000
+
+CMD ["python", "-m", "cocina.servidor", "--host", "0.0.0.0", "--puerto", "9000"]
