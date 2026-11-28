@@ -4,13 +4,6 @@ La comunicación es síncrona (petición y respuesta en la misma conexión) y
 siempre tiene un plazo máximo: si cocina no acepta la conexión o no responde
 a tiempo, se lanza ``CocinaNoDisponible`` en lugar de esperar indefinidamente.
 
-Integración con la API::
-
-    from .cliente_cocina import crear_procesador
-    from .pedidos import bloqueo_pedidos, pedidos
-
-    app.state.procesar_pedido = crear_procesador(pedidos, bloqueo_pedidos)
-
 Configuración por variables de entorno: ``COCINA_HOST`` (127.0.0.1),
 ``COCINA_PUERTO`` (9000) y ``COCINA_TIEMPO_ESPERA`` en segundos (5).
 """
@@ -19,9 +12,10 @@ import json
 import logging
 import os
 import socket
-from collections.abc import Callable, MutableMapping
-from threading import Lock
+from collections.abc import Callable
 from time import monotonic
+
+from .db import COLUMNAS, a_pedido, conectar
 
 
 logger = logging.getLogger(__name__)
@@ -123,9 +117,20 @@ def consultar_resumen(host: str, puerto: int, tiempo_espera: float) -> dict[str,
     return resultado
 
 
+def guardar_estado(
+    pedido_id: str, estado: str, factura: str | None = None, cobro: str | None = None,
+    error: str | None = None,
+) -> dict[str, object]:
+    with conectar() as conexion:
+        fila = conexion.execute(
+            f"""UPDATE pedidos SET estado = %s, factura = %s, cobro = %s, error = %s
+                WHERE id = %s RETURNING {COLUMNAS}""",
+            (estado, factura, cobro, error, pedido_id),
+        ).fetchone()
+    return a_pedido(fila)
+
+
 def crear_procesador(
-    pedidos: MutableMapping[str, dict[str, object]],
-    bloqueo: Lock,
     host: str | None = None,
     puerto: int | None = None,
     tiempo_espera: float | None = None,
@@ -144,33 +149,23 @@ def crear_procesador(
     tiempo_espera = tiempo_espera or espera_defecto
 
     def procesar_pedido(pedido_id: str) -> None:
-        # La llamada de red se hace fuera del bloqueo para no frenar a la API.
-        with bloqueo:
-            pedido = {**pedidos[pedido_id], "estado": "en_cocina"}
-            pedidos[pedido_id] = pedido
+        pedido = guardar_estado(pedido_id, "en_cocina")
 
         try:
             resultado = enviar_a_cocina(pedido, host, puerto, tiempo_espera)
         except ErrorCocina as error:
-            with bloqueo:
-                pedidos[pedido_id] = {**pedidos[pedido_id], "estado": "error_cocina", "error": str(error)}
+            guardar_estado(pedido_id, "error_cocina", error=str(error))
             raise
 
-        with bloqueo:
-            listo = {
-                **pedidos[pedido_id],
-                "estado": "listo",
-                "factura": resultado["factura"]["numero"],
-                "cobro": resultado["cobro"]["estado"],
-            }
-            listo.pop("error", None)
-            pedidos[pedido_id] = listo
+        listo = guardar_estado(
+            pedido_id, "listo", factura=resultado["factura"]["numero"],
+            cobro=resultado["cobro"]["estado"],
+        )
 
         if al_listo is not None:
             try:
                 al_listo(listo)
             except Exception:
-                # Un fallo en el aviso no debe deshacer un pedido ya preparado.
                 logger.exception("No se pudo avisar que el pedido %s está listo", pedido_id)
 
     return procesar_pedido
