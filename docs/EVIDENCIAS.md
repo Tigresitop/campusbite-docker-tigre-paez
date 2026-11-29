@@ -188,3 +188,42 @@ mandar a Cocina. Para recuperarlos haría falta un reintento automático, que el
 - [Salida con cocina](evidencias/E4_detener_cocina.txt)
 - [Pedidos E4 en la base de datos](evidencias/E4_detalle_bd.txt)
 - [Log de Nginx](evidencias/E4_logs_proxy.txt)
+
+## E5: Orden de arranque con healthchecks
+
+**Objetivo:** que ningún servicio empiece a atender antes de que sus dependencias estén listas.
+
+**Como se hizo:** agregamos healthchecks en el compose:
+- `api`: pide `/health` dentro del contenedor.
+- `cocina`: abre una conexión TCP y le manda `{"tipo": "resumen"}`; si no responde `"ok"`, se marca como no sana.
+- `db`: ya tenía `pg_isready`.
+
+Y cambiamos los `depends_on` a `condition: service_healthy`: la `api` espera a `cocina` y a `db`,
+y el `proxy` espera a la `api`. Luego levantamos todo desde cero con `docker compose up -d --build`
+y buscamos `no live upstreams` en el log del proxy.
+
+**Resultado:** los servicios arrancaron en este orden:
+
+| Servicio | Estado | Tiempo |
+| --- | --- | --- |
+| `clave-db` | Exited (genero la contraseña) | 1.1 s |
+| `cocina` | Healthy | 6.8 s |
+| `db` | Healthy | 6.8 s |
+| `api-1` y `api-2` | Healthy | 12.7 s |
+| `proxy` | Started | 12.7 s |
+
+El proxy arranco recién cuando las dos replicas estaban sanas, y en su log no apareció
+ningún `no live upstreams`.
+
+**Comparación:** antes, sin healthchecks, el proxy arrancaba apenas se creaba la API, aunque
+Uvicorn todavía no aceptara conexiones. En el log de Nginx que guardamos en E4 se ven líneas
+`no live upstreams` de 23:31:59 a 23:32:09, justo después de levantar el sistema (corresponden al
+arranque de E2). Con los healthchecks eso ya no pasa.
+
+**Limitación:** esto solo controla el orden al arrancar. Si una réplica se cae después,
+`restart: unless-stopped` la vuelve a levantar cuando su proceso termina, y Nginx deja de
+enviarle tráfico mientras no responde (ver E4). Pero Docker Compose no reinicia un contenedor
+solo porque su healthcheck diga `unhealthy`; eso lo hacen orquestadores como Swarm o Kubernetes.
+
+**Archivos:**
+- [Salida de las pruebas](evidencias/E5_healthchecks.txt)

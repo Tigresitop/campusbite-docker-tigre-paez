@@ -1,0 +1,23 @@
+﻿== docker compose ps ==
+NAME                         IMAGE                      COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+campusbite-docker-api-1      campusbite-docker-api      "uvicorn app.main:apÔÇª"   api       2 minutes ago   Up 2 minutes (healthy)   8000/tcp
+campusbite-docker-api-2      campusbite-docker-api      "uvicorn app.main:apÔÇª"   api       2 minutes ago   Up 2 minutes (healthy)   8000/tcp
+campusbite-docker-cocina-1   campusbite-docker-cocina   "python -m cocina.seÔÇª"   cocina    2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+campusbite-docker-db-1       postgres:17.2-alpine       "docker-entrypoint.sÔÇª"   db        2 minutes ago   Up 2 minutes (healthy)   5432/tcp
+campusbite-docker-proxy-1    nginx:1.27.3-alpine        "/docker-entrypoint.ÔÇª"   proxy     2 minutes ago   Up 2 minutes             0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+== Busqueda de 'no live upstreams' en el log del proxy (vacio = no hubo) ==
+
+[+] up 25/25
+ ✔ Image postgres:17.2-alpine             Pulled                                                                    18.9s
+ ✔ Image campusbite-docker-cocina         Built                                                                     19.8s
+ ✔ Image campusbite-docker-api            Built                                                                     19.9s
+ ✔ Network campusbite-docker_backend      Created                                                                    0.1s
+ ✔ Network campusbite-docker_frontend     Created                                                                    0.1s
+ ✔ Volume campusbite-docker_pgdata        Created                                                                    0.1s
+ ✔ Volume campusbite-docker_secreto       Created                                                                    0.1s
+ ✔ Container campusbite-docker-cocina-1   Healthy                                                                    6.8s
+ ✔ Container campusbite-docker-clave-db-1 Exited                                                                     1.1s
+ ✔ Container campusbite-docker-db-1       Healthy                                                                    6.8s
+ ✔ Container campusbite-docker-api-1      Healthy                                                                   12.7s
+ ✔ Container campusbite-docker-api-2      Healthy                                                                   12.7s
+ ✔ Container campusbite-docker-proxy-1    Started                                                                   12.7s
