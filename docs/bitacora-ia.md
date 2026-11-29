@@ -28,6 +28,7 @@ Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5), con acceso a la
 | 3 | Ayuda con los Dockerfiles de la API y de Cocina. | Me ayudo con los Dockerfiles. | Los revise, intente hacer cambios (me dieron errores y volví a la versión que funcionaba) y comprobé que corren sin root (`whoami` devuelve `appuser`) y que `/health` responde. |
 | 4 | Ayuda con el docker-compose, Nginx y las réplicas. | Me ayudo con la configuración del compose y de Nginx. | La probé y con eso saqué las evidencias E1 y E3. |
 | 5 | Le pasé el ADR-02 que escribí (contexto, decisión, alternativas, justificación, consecuencias y escenarios) para que lo revisara y corrigiera la ortografía. | Corrigió la ortografía y me marcó partes que afirmaban cosas no comprobadas (el corte del WebSocket a los 60 s y "lo vimos al probar"), un número de ADR equivocado y que faltaba completar el escenario del WebSocket. | Corregí esas partes: expliqué el timeout sin decir que lo vimos, cambié ADR-03 por ADR-01 y completé el escenario del WebSocket. |
+| 6 | Que revisara lo que subió Mateo y qué faltaba según el enunciado. | Señaló que solo la base de datos tenía healthcheck, que el proxy arrancaba antes que la API (en la E4 aparecía `no live upstreams`) y me ayudo con los healthchecks de la API y de Cocina. | Los agregué al compose (al principio con la sangría mal; `docker compose config` lo detectó), comprobé el orden de arranque y lo guardé como evidencia E5. |
 
 ### Casos en que la IA se equivocó o no aplicaba
 
