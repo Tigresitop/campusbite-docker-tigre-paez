@@ -1,0 +1,44 @@
+== docker compose exec -T db psql -U campusbite -d campusbite -c "SELECT cliente, estado, factura, error FROM pedidos WHERE cliente LIKE 'E4-%' ORDER BY creado" ==
+   cliente    |    estado    | factura |                          error                           
+--------------+--------------+---------+----------------------------------------------------------
+ E4-183225-1  | listo        | F-00002 | 
+ E4-183225-2  | listo        | F-00003 | 
+ E4-183225-3  | listo        | F-00004 | 
+ E4-183225-4  | listo        | F-00005 | 
+ E4-183225-5  | listo        | F-00006 | 
+ E4-183225-6  | listo        | F-00007 | 
+ E4-183225-7  | listo        | F-00008 | 
+ E4-183225-8  | listo        | F-00009 | 
+ E4-183225-9  | listo        | F-00010 | 
+ E4-183225-10 | listo        | F-00011 | 
+ E4-183225-11 | listo        | F-00012 | 
+ E4-183225-12 | listo        | F-00013 | 
+ E4-183225-13 | listo        | F-00014 | 
+ E4-183225-14 | listo        | F-00015 | 
+ E4-183225-15 | listo        | F-00016 | 
+ E4-183225-16 | listo        | F-00017 | 
+ E4-183225-17 | listo        | F-00018 | 
+ E4-183225-18 | listo        | F-00019 | 
+ E4-183225-19 | listo        | F-00020 | 
+ E4-183225-20 | listo        | F-00021 | 
+ E4-183255-1  | listo        | F-00022 | 
+ E4-183255-2  | listo        | F-00023 | 
+ E4-183255-3  | listo        | F-00024 | 
+ E4-183255-4  | listo        | F-00025 | 
+ E4-183255-5  | listo        | F-00026 | 
+ E4-183255-6  | listo        | F-00027 | 
+ E4-183255-7  | listo        | F-00028 | 
+ E4-183255-8  | listo        | F-00029 | 
+ E4-183255-9  | listo        | F-00030 | 
+ E4-183255-10 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-11 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-12 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-13 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-14 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-15 | error_cocina |         | Cocina cerró la conexión sin responder
+ E4-183255-16 | error_cocina |         | Cocina no respondió en 5 s
+ E4-183255-17 | error_cocina |         | Cocina no respondió en 5 s
+ E4-183255-18 | error_cocina |         | Cocina no respondió en 5 s
+ E4-183255-19 | error_cocina |         | No se pudo conectar con cocina en cocina:9000 (gaierror)
+ E4-183255-20 | error_cocina |         | No se pudo conectar con cocina en cocina:9000 (gaierror)
+(40 rows)

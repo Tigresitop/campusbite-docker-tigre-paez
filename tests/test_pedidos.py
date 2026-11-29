@@ -10,14 +10,14 @@ from uuid import uuid4
 
 from uvicorn import Config, Server
 
+from app.db import conectar
 from app.main import app
-from app.pedidos import claves_idempotencia, pedidos
+from tests.bd import contar_pedidos, vaciar_bd
 
 
 class PedidosTest(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(pedidos, clear=True))
-        self.enterContext(patch.dict(claves_idempotencia, clear=True))
+        vaciar_bd()
         self.datos = {
             "cliente": "Ana",
             "productos": [{"nombre": "Cafe", "cantidad": 3, "precio": "0.10"}],
@@ -91,12 +91,14 @@ class PedidosTest(unittest.TestCase):
         )
 
     def test_estadisticas_cuentan_solo_listos(self):
-        pedidos.update({
-            "a": {"id": "a", "estado": "listo", "total": "0.10"},
-            "b": {"id": "b", "estado": "listo", "total": "0.20"},
-            "c": {"id": "c", "estado": "pendiente", "total": "9.99"},
-            "d": {"id": "d", "estado": "error_cocina", "total": "5.00"},
-        })
+        with conectar() as conexion:
+            for id, estado, total in [("a", "listo", "0.10"), ("b", "listo", "0.20"),
+                                      ("c", "pendiente", "9.99"), ("d", "error_cocina", "5.00")]:
+                conexion.execute(
+                    "INSERT INTO pedidos (id, clave, cliente, productos, total, estado) "
+                    "VALUES (%s, %s, 'Ana', '[]', %s, %s)",
+                    (id, id, total, estado),
+                )
 
         self.assertEqual(
             self.solicitar("/estadisticas"), (200, {"pedidos_listos": 2, "importe_total": "0.30"})
@@ -107,7 +109,7 @@ class PedidosTest(unittest.TestCase):
 
         self.assertEqual(self.solicitar("/pedidos", datos_invalidos, self.clave)[0], 422)
         self.assertEqual(self.solicitar(f"/pedidos/{uuid4()}")[0], 404)
-        self.assertEqual(len(pedidos), 0)
+        self.assertEqual(contar_pedidos(), 0)
 
     def test_pedido_duplicado_procesa_una_sola_vez(self):
         llamadas_cocina = []
@@ -121,11 +123,11 @@ class PedidosTest(unittest.TestCase):
 
         self.assertEqual((estado_nuevo, estado_reintento), (201, 200))
         self.assertEqual(repetido, inicial)
-        self.assertEqual(list(pedidos), [inicial["id"]])
+        self.assertEqual(contar_pedidos(), 1)
         self.assertEqual(llamadas_cocina, [inicial["id"]])
         print(
             f"Duplicado: POST inicial={estado_nuevo}, reintento={estado_reintento}, "
-            f"mismo ID={inicial['id'] == repetido['id']}, guardados={len(pedidos)}, "
+            f"mismo ID={inicial['id'] == repetido['id']}, guardados={contar_pedidos()}, "
             f"llamadas al sustituto de cocina={len(llamadas_cocina)}",
             flush=True,
         )
@@ -135,7 +137,7 @@ class PedidosTest(unittest.TestCase):
 
         self.assertEqual(self.solicitar("/pedidos", self.datos, self.clave)[0], 201)
         self.assertEqual(self.solicitar("/pedidos", distintos, self.clave)[0], 409)
-        self.assertEqual(len(pedidos), 1)
+        self.assertEqual(contar_pedidos(), 1)
 
     def test_fallo_de_cocina_conserva_pedido_y_salud(self):
         def cocina_con_fallo(pedido_id):

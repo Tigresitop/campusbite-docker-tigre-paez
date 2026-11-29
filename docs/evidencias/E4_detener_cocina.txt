@@ -1,0 +1,53 @@
+﻿== Se crean 20 pedidos y en el 6 se detiene campusbite-docker-tigre-paez-cocina-1 ==
+Pedido 1 : OK b447767f-801c-480c-809e-38c47f9bde6b (62 ms)
+Pedido 2 : OK c58605e5-bf29-41e1-90bc-6ccd3a452247 (33 ms)
+Pedido 3 : OK e670cdc4-ea29-4be0-8d91-e5d5c648b335 (13 ms)
+Pedido 4 : OK 96e7662d-87c6-4b95-a506-6c5480e997b1 (14 ms)
+Pedido 5 : OK 229ec398-1957-4565-a6f0-02ce9746f9ef (14 ms)
+-- docker stop campusbite-docker-tigre-paez-cocina-1 --
+Pedido 6 : OK 3135bd30-2b62-4175-898d-291351f50884 (16 ms)
+Pedido 7 : OK b3a520bf-7c31-4f4b-8346-7d3878af5c82 (16 ms)
+Pedido 8 : OK 2abf3a30-4b4d-429b-a918-e2df218fae66 (14 ms)
+Pedido 9 : OK 8012d8c0-495e-42a6-a636-61dbb11a2513 (12 ms)
+Pedido 10 : OK d40b4d61-0492-4281-b6cb-7d6030fe0e65 (16 ms)
+Pedido 11 : OK c99f3e0e-290c-45f8-a7d4-657c0af01eb2 (16 ms)
+Pedido 12 : OK d1245f7a-ff67-48f2-8a40-0225c580d34b (15 ms)
+Pedido 13 : OK 3489a4eb-c3bb-4edd-a420-b8bd46c688a4 (17 ms)
+Pedido 14 : OK 97388e81-29c2-4b36-8abb-48a92b40bcf3 (13 ms)
+Pedido 15 : OK cb6a0469-f579-47a4-8da2-5fdadc6991ec (14 ms)
+Pedido 16 : OK 87e904ad-040d-4005-a63c-b3122602630d (13 ms)
+Pedido 17 : OK b4313160-3ce5-4440-9374-f4faf324f300 (14 ms)
+Pedido 18 : OK 20b5a01a-d85b-4826-bb3f-70d8b47670c3 (11 ms)
+Pedido 19 : OK 66e51793-a148-45ce-8145-4e967af6fcf1 (17 ms)
+Pedido 20 : OK 29e00a19-1d26-4189-8081-aa7607087ecc (14 ms)
+== Se vuelve a levantar cocina ==
+campusbite-docker-tigre-paez-api-1 Up 30 seconds
+campusbite-docker-tigre-paez-api-2 Up About a minute
+campusbite-docker-tigre-paez-cocina-1 Up Less than a second
+campusbite-docker-tigre-paez-db-1 Up About a minute (healthy)
+campusbite-docker-tigre-paez-proxy-1 Up About a minute
+== Reenvio de los 20 pedidos con la misma Idempotency-Key ==
+Pedido 1 : OK b447767f-801c-480c-809e-38c47f9bde6b (12 ms)
+Pedido 2 : OK c58605e5-bf29-41e1-90bc-6ccd3a452247 (18 ms)
+Pedido 3 : OK e670cdc4-ea29-4be0-8d91-e5d5c648b335 (19 ms)
+Pedido 4 : OK 96e7662d-87c6-4b95-a506-6c5480e997b1 (16 ms)
+Pedido 5 : OK 229ec398-1957-4565-a6f0-02ce9746f9ef (14 ms)
+Pedido 6 : OK 3135bd30-2b62-4175-898d-291351f50884 (13 ms)
+Pedido 7 : OK b3a520bf-7c31-4f4b-8346-7d3878af5c82 (13 ms)
+Pedido 8 : OK 2abf3a30-4b4d-429b-a918-e2df218fae66 (13 ms)
+Pedido 9 : OK 8012d8c0-495e-42a6-a636-61dbb11a2513 (11 ms)
+Pedido 10 : OK d40b4d61-0492-4281-b6cb-7d6030fe0e65 (13 ms)
+Pedido 11 : OK c99f3e0e-290c-45f8-a7d4-657c0af01eb2 (12 ms)
+Pedido 12 : OK d1245f7a-ff67-48f2-8a40-0225c580d34b (13 ms)
+Pedido 13 : OK 3489a4eb-c3bb-4edd-a420-b8bd46c688a4 (14 ms)
+Pedido 14 : OK 97388e81-29c2-4b36-8abb-48a92b40bcf3 (14 ms)
+Pedido 15 : OK cb6a0469-f579-47a4-8da2-5fdadc6991ec (13 ms)
+Pedido 16 : OK 87e904ad-040d-4005-a63c-b3122602630d (14 ms)
+Pedido 17 : OK b4313160-3ce5-4440-9374-f4faf324f300 (11 ms)
+Pedido 18 : OK 20b5a01a-d85b-4826-bb3f-70d8b47670c3 (12 ms)
+Pedido 19 : OK 66e51793-a148-45ce-8145-4e967af6fcf1 (12 ms)
+Pedido 20 : OK 29e00a19-1d26-4189-8081-aa7607087ecc (11 ms)
+== Estado final ==
+Pedidos E4 guardados: 20 (se enviaron 20 distintos)
+  listo: 9
+  error_cocina: 11

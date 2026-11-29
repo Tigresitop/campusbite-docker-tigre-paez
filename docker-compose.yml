@@ -19,10 +19,19 @@ services:
       COCINA_HOST: cocina
       COCINA_PUERTO: ${COCINA_PUERTO:-9000}
       COCINA_TIEMPO_ESPERA: ${COCINA_TIEMPO_ESPERA:-5}
+      PGHOST: db
+      PGUSER: campusbite
+      PGDATABASE: campusbite
+      DB_PASSWORD_FILE: /secreto/db_password
+    volumes:
+      - secreto:/secreto:ro
     deploy:
       replicas: ${API_REPLICAS:-2}
     depends_on:
-      - cocina
+      cocina:
+        condition: service_started
+      db:
+        condition: service_healthy
     networks:
       - frontend
       - backend
@@ -39,7 +48,40 @@ services:
       - backend
     restart: unless-stopped
 
+  clave-db:
+    image: postgres:17.2-alpine
+    command: sh -c "test -s /secreto/db_password || tr -dc A-Za-z0-9 < /dev/urandom | head -c 32 > /secreto/db_password"
+    volumes:
+      - secreto:/secreto
+    network_mode: none
+
+  db:
+    image: postgres:17.2-alpine
+    environment:
+      POSTGRES_USER: campusbite
+      POSTGRES_DB: campusbite
+      POSTGRES_PASSWORD_FILE: /secreto/db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - secreto:/secreto:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "campusbite", "-d", "campusbite"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      clave-db:
+        condition: service_completed_successfully
+    networks:
+      - backend
+    restart: unless-stopped
+
 networks:
   frontend:
   backend:
     internal: true
+
+volumes:
+  pgdata:
+  secreto:

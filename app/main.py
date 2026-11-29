@@ -10,7 +10,7 @@ from .avisos import router as router_avisos
 from .cliente_cocina import crear_procesador
 from .estadisticas import router as router_estadisticas
 from .pagina import router as router_pagina
-from .pedidos import bloqueo_pedidos, datos_invalidos, pedidos, router
+from .pedidos import datos_invalidos, router
 
 
 @asynccontextmanager
@@ -20,9 +20,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     # Cada pedido nuevo se envía por TCP al servicio de cocina. Cuando cocina
     # lo deja listo, el procesador llama a avisar_pedido_listo desde su hilo
     # y el aviso sale por WebSocket.
-    app.state.procesar_pedido = crear_procesador(
-        pedidos, bloqueo_pedidos, al_listo=avisar_pedido_listo
-    )
+    app.state.procesar_pedido = crear_procesador(al_listo=avisar_pedido_listo)
     yield
 
 

@@ -1,0 +1,52 @@
+﻿== Se crean 20 pedidos y en el 6 se detiene campusbite-docker-tigre-paez-api-1 ==
+Pedido 1 : OK ad26070e-7664-4170-91d4-7dc3d64d1235 (69 ms)
+Pedido 2 : OK bb9d0238-ce56-4d98-b3bc-9718c838f5ed (14 ms)
+Pedido 3 : OK 1ed1f915-98b0-4250-adc0-74792c308f32 (14 ms)
+Pedido 4 : OK de488932-98ce-4d61-8e41-76a6bd1c5144 (14 ms)
+Pedido 5 : OK 335e5595-e52c-407b-ad18-5468a540a1dd (16 ms)
+-- docker stop campusbite-docker-tigre-paez-api-1 --
+Pedido 6 : OK e5a9a776-298e-4eec-9897-a1f875903420 (16 ms)
+Pedido 7 : OK 85ade5a7-7fff-408e-abef-ced07ff4a9d8 (14 ms)
+Pedido 8 : OK a43da095-cf98-440a-bb2a-a18ec908bc7b (14 ms)
+Pedido 9 : OK 2c86a061-9218-4a58-b4db-4fe276f498d7 (14 ms)
+Pedido 10 : OK de0a4311-2a20-4acb-a597-f5d3cc5193eb (14 ms)
+Pedido 11 : OK 3a5335c5-ac58-4d2c-8906-2980cbbef1f6 (15 ms)
+Pedido 12 : OK 77629ad6-f48e-4639-8340-ef57b09cbf7e (16 ms)
+Pedido 13 : OK 5445ccd5-2bc9-4e66-bb51-5a053116205f (12 ms)
+Pedido 14 : OK c810e9c4-0da6-489e-aeb6-7843e679bb01 (13 ms)
+Pedido 15 : OK a4d23843-7bec-4b3a-8b78-78323dec89df (17 ms)
+Pedido 16 : OK 259bd565-8d81-47ce-a9ae-a6871d823394 (14 ms)
+Pedido 17 : OK 1064afb2-b861-486e-be00-ad60544a7fdd (14 ms)
+Pedido 18 : OK c54866af-b63e-4dac-b743-367455bebf85 (16 ms)
+Pedido 19 : OK 8eb404f4-1468-48ac-ba56-076823588f8a (17 ms)
+Pedido 20 : OK 191f4a4f-0584-485a-acab-dec1979cd917 (12 ms)
+== Se vuelve a levantar api ==
+campusbite-docker-tigre-paez-api-1 Up Less than a second
+campusbite-docker-tigre-paez-api-2 Up 35 seconds
+campusbite-docker-tigre-paez-cocina-1 Up 41 seconds
+campusbite-docker-tigre-paez-db-1 Up 41 seconds (healthy)
+campusbite-docker-tigre-paez-proxy-1 Up 34 seconds
+== Reenvio de los 20 pedidos con la misma Idempotency-Key ==
+Pedido 1 : OK ad26070e-7664-4170-91d4-7dc3d64d1235 (12 ms)
+Pedido 2 : OK bb9d0238-ce56-4d98-b3bc-9718c838f5ed (13 ms)
+Pedido 3 : OK 1ed1f915-98b0-4250-adc0-74792c308f32 (13 ms)
+Pedido 4 : OK de488932-98ce-4d61-8e41-76a6bd1c5144 (13 ms)
+Pedido 5 : OK 335e5595-e52c-407b-ad18-5468a540a1dd (13 ms)
+Pedido 6 : OK e5a9a776-298e-4eec-9897-a1f875903420 (12 ms)
+Pedido 7 : OK 85ade5a7-7fff-408e-abef-ced07ff4a9d8 (13 ms)
+Pedido 8 : OK a43da095-cf98-440a-bb2a-a18ec908bc7b (13 ms)
+Pedido 9 : OK 2c86a061-9218-4a58-b4db-4fe276f498d7 (12 ms)
+Pedido 10 : OK de0a4311-2a20-4acb-a597-f5d3cc5193eb (13 ms)
+Pedido 11 : OK 3a5335c5-ac58-4d2c-8906-2980cbbef1f6 (12 ms)
+Pedido 12 : OK 77629ad6-f48e-4639-8340-ef57b09cbf7e (12 ms)
+Pedido 13 : OK 5445ccd5-2bc9-4e66-bb51-5a053116205f (13 ms)
+Pedido 14 : OK c810e9c4-0da6-489e-aeb6-7843e679bb01 (13 ms)
+Pedido 15 : OK a4d23843-7bec-4b3a-8b78-78323dec89df (12 ms)
+Pedido 16 : OK 259bd565-8d81-47ce-a9ae-a6871d823394 (16 ms)
+Pedido 17 : OK 1064afb2-b861-486e-be00-ad60544a7fdd (21 ms)
+Pedido 18 : OK c54866af-b63e-4dac-b743-367455bebf85 (17 ms)
+Pedido 19 : OK 8eb404f4-1468-48ac-ba56-076823588f8a (13 ms)
+Pedido 20 : OK 191f4a4f-0584-485a-acab-dec1979cd917 (14 ms)
+== Estado final ==
+Pedidos E4 guardados: 20 (se enviaron 20 distintos)
+  listo: 20

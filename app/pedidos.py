@@ -1,22 +1,20 @@
 import logging
 from collections.abc import Callable
-from threading import Lock
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg.types.json import Jsonb
 from starlette.background import BackgroundTask
 
+from .db import COLUMNAS, a_pedido, conectar
 from .modelos import PedidoNuevo, TextoRequerido
 
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/pedidos")
-pedidos: dict[str, dict[str, object]] = {}
-claves_idempotencia: dict[str, tuple[PedidoNuevo, str]] = {}
-bloqueo_pedidos = Lock()
 
 
 async def datos_invalidos(_request: Request, error: RequestValidationError) -> JSONResponse:
@@ -31,10 +29,11 @@ async def procesar_en_segundo_plano(procesar: Callable[[str], object], pedido_id
     try:
         await BackgroundTask(procesar, pedido_id)()
     except Exception:
-        with bloqueo_pedidos:
-            pedido = pedidos[pedido_id]
-            if pedido["estado"] != "listo":
-                pedidos[pedido_id] = {**pedido, "estado": "error_cocina"}
+        with conectar() as conexion:
+            conexion.execute(
+                "UPDATE pedidos SET estado = 'error_cocina' WHERE id = %s AND estado <> 'listo'",
+                (pedido_id,),
+            )
         logger.exception("Fallo al procesar el pedido %s", pedido_id)
 
 
@@ -78,39 +77,46 @@ def crear_pedido(
     tareas: BackgroundTasks,
     clave: Annotated[TextoRequerido, Header(alias="Idempotency-Key")],
 ) -> dict[str, object]:
-    with bloqueo_pedidos:
-        registro = claves_idempotencia.get(clave)
-        if registro is not None:
-            datos_originales, pedido_id = registro
-            if datos != datos_originales:
+    pedido = preparar_pedido(datos, str(uuid4()))
+    with conectar() as conexion:
+        fila = conexion.execute(
+            f"""INSERT INTO pedidos (id, clave, cliente, productos, total, estado)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (clave) DO NOTHING
+                RETURNING {COLUMNAS}""",
+            (pedido["id"], clave, pedido["cliente"], Jsonb(pedido["productos"]),
+             pedido["total"], pedido["estado"]),
+        ).fetchone()
+        if fila is None:
+            fila = conexion.execute(
+                f"SELECT {COLUMNAS} FROM pedidos WHERE clave = %s", (clave,)
+            ).fetchone()
+            if (fila["cliente"], fila["productos"]) != (pedido["cliente"], pedido["productos"]):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="Idempotency-Key ya usada con datos diferentes",
                 )
             respuesta.status_code = status.HTTP_200_OK
-            return pedidos[pedido_id]
-
-        pedido_id = str(uuid4())
-        pedido = preparar_pedido(datos, pedido_id)
-        pedidos[pedido_id] = pedido
-        claves_idempotencia[clave] = (datos, pedido_id)
+            return a_pedido(fila)
 
     procesar_pedido = getattr(solicitud.app.state, "procesar_pedido", None)
     if procesar_pedido is not None:
-        tareas.add_task(procesar_en_segundo_plano, procesar_pedido, pedido_id)
-    return pedido
+        tareas.add_task(procesar_en_segundo_plano, procesar_pedido, fila["id"])
+    return a_pedido(fila)
 
 
 # Generado con IA (Claude Code). Ver docs/bitacora-ia.md.
 @router.get("")
 def listar_pedidos() -> list[dict[str, object]]:
-    with bloqueo_pedidos:
-        return list(pedidos.values())
+    with conectar() as conexion:
+        filas = conexion.execute(f"SELECT {COLUMNAS} FROM pedidos ORDER BY creado").fetchall()
+    return [a_pedido(fila) for fila in filas]
 
 
 @router.get("/{id}")
 def consultar_pedido(id: str) -> dict[str, object]:
-    pedido = pedidos.get(id)
-    if pedido is None:
+    with conectar() as conexion:
+        fila = conexion.execute(f"SELECT {COLUMNAS} FROM pedidos WHERE id = %s", (id,)).fetchone()
+    if fila is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado")
-    return pedido
+    return a_pedido(fila)
