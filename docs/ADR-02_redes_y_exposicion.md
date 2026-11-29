@@ -57,6 +57,10 @@ Desde la API, la conexión con Cocina sí funciona.
 - El proxy es un punto único de fallo.
 - Para revisar la base de datos hay que entrar con docker compose exec.
 
+## Estado
+
+Aceptado y aplicado.
+
 ## Relación con los escenarios de calidad
 
 **Fallo del servicio de cocina:** Cocina solo es accesible desde la API, que
