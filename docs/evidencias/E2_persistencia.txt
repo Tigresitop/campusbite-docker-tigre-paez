@@ -1,0 +1,18 @@
+﻿== 1) Crear un pedido y esperar a que cocina lo deje listo ==
+Pedido: 2aa90861-3d58-4c38-a0bb-6ede1d4983d0 | estado: listo | factura: F-00001
+Estadisticas: {"pedidos_listos":1,"importe_total":"3.00"}
+== 2) docker compose down (sin -v) ==
+Contenedores corriendo: 0
+Volumenes que quedan: academic-events-api_pgdata, academic-events-api_pgdata_events, campusbite-docker-tigre-paez_pgdata, campusbite-docker-tigre-paez_secreto, pgdata, rag-platform_pgdata
+== 3) docker compose up -d ==
+Pedido: 2aa90861-3d58-4c38-a0bb-6ede1d4983d0 | estado: listo | factura: F-00001
+Estadisticas: {"pedidos_listos":1,"importe_total":"3.00"}
+Reenvio con la misma Idempotency-Key: id = 2aa90861-3d58-4c38-a0bb-6ede1d4983d0 | mismo pedido: True
+== 4) Tabla pedidos dentro de la base de datos ==
+                  id                  |   cliente    | total | estado | factura 
+--------------------------------------+--------------+-------+--------+---------
+ 2aa90861-3d58-4c38-a0bb-6ede1d4983d0 | Persistencia |  3.00 | listo  | F-00001
+(1 row)
+
+== 5) Pedido nuevo despues de reiniciar ==
+Pedido: 8e04aab6-7ad9-4037-b11f-fe0180f5f997 | estado: listo | factura: F-00001

@@ -40,7 +40,49 @@ otra petición se coló en medio.
 
 ## E2: Los datos persisten al bajar y volver a levantar el sistema
 
-*Pendiente*
+**Objetivo:** comprobar que los pedidos y las claves de idempotencia sobreviven a
+`docker compose down` y `docker compose up -d`, ahora que viven en PostgreSQL.
+
+**Cómo se hizo:** con el sistema levantado se ejecutó, desde la raíz del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs\evidencias\E2_persistencia.ps1
+```
+
+El script:
+1. Crea un pedido y espera a que cocina lo deje `listo`.
+2. Ejecuta `docker compose down` (sin `-v`) y muestra que los volúmenes `pgdata` y `secreto` siguen.
+3. Ejecuta `docker compose up -d`, consulta el mismo pedido y las estadísticas, y reenvía
+   el `POST` con la misma `Idempotency-Key`.
+4. Muestra la tabla `pedidos` desde dentro del contenedor `db`.
+5. Crea un pedido nuevo para ver qué factura le da cocina después del reinicio.
+
+**Resultado:**
+- El pedido `2aa90861...` estaba `listo` con factura `F-00001` antes de bajar el sistema,
+  y siguió igual después de volver a levantarlo.
+- Las estadísticas fueron las mismas antes y después: 1 pedido listo, importe `3.00`.
+- Tras `docker compose down` no quedó ningún contenedor, pero los volúmenes
+  `campusbite-docker-tigre-paez_pgdata` y `campusbite-docker-tigre-paez_secreto` seguían.
+  En la lista también salen volúmenes de otros proyectos del equipo, porque el filtro busca
+  cualquier nombre con `pgdata`.
+- Reenviar el `POST` con la misma `Idempotency-Key` devolvió el mismo pedido (`mismo pedido: True`).
+- La tabla `pedidos` dentro de `db` tenía ese pedido.
+- **Resultado inesperado:** el pedido nuevo creado después del reinicio recibió también la
+  factura `F-00001`.
+
+**Explicación:** los pedidos y las claves de idempotencia están en PostgreSQL, y sus datos
+viven en el volumen `pgdata`. `docker compose down` borra los contenedores pero no los
+volúmenes, así que al levantar de nuevo la base tiene lo mismo que antes. Como la clave también
+quedó guardada, el reenvío no creó otro pedido. La contraseña tampoco cambió, porque está en el
+volumen `secreto` y `clave-db` solo la genera si no existe.
+
+La factura repetida pasa porque Cocina todavía guarda caja y facturación en memoria: al
+reiniciarse su contenedor, el contador vuelve a empezar. Ahora hay dos pedidos distintos con
+`F-00001`. Para evitarlo, las facturas también tendrían que guardarse en la base (ver ADR-01).
+
+**Archivos:**
+- [Script](evidencias/E2_persistencia.ps1)
+- [Salida del script](evidencias/E2_persistencia.txt)
 
 ## E3: Los servicios internos no se alcanzan desde fuera
 
@@ -67,4 +109,82 @@ a internet (ver ADR-02).
 
 ## E4: Detener un contenedor mientras se crean pedidos
 
-*Pendiente*
+**Objetivo:** ver qué pasa con los pedidos cuando un contenedor se detiene a mitad de
+una serie de pedidos, y comprobar que reenviarlos con la misma `Idempotency-Key`
+no crea duplicados.
+
+**Cómo se hizo:** con el sistema levantado se ejecutó:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs\evidencias\E4_detener_contenedor.ps1 -Servicio api
+powershell -ExecutionPolicy Bypass -File docs\evidencias\E4_detener_contenedor.ps1 -Servicio cocina
+```
+
+El script:
+1. Envía 20 pedidos seguidos, cada uno con su propia `Idempotency-Key`, y anota el resultado y el tiempo de cada uno.
+2. Antes del pedido 6 ejecuta `docker stop` sobre un contenedor del servicio indicado (`api-1` o `cocina-1`).
+3. Vuelve a levantar el servicio con `docker compose up -d`.
+4. Reenvía los 20 pedidos con las mismas claves.
+5. Cuenta cuántos pedidos quedaron guardados y en qué estado.
+
+Después se consultó la tabla `pedidos` y el log de Nginx:
+
+```powershell
+docker compose exec -T db psql -U campusbite -d campusbite -c "SELECT cliente, estado, factura, error FROM pedidos WHERE cliente LIKE 'E4-%' ORDER BY creado"
+docker compose logs proxy | Select-String "upstream"
+```
+
+**Resultado con `api`:**
+- Los 20 pedidos respondieron bien, entre 12 y 17 ms; ninguno falló ni tardó más al detener `api-1`.
+- En el log de Nginx hay una sola petición afectada: a las 23:32:27 un `POST /pedidos` recibió
+  `Connection refused` de `api-1` (`172.23.0.2`), y Nginx la marcó como `temporarily disabled`.
+- Tras levantar `api-1` y reenviar los 20 pedidos con sus claves, cada uno devolvió el mismo ID.
+- Quedaron 20 pedidos guardados, todos `listo`, con facturas `F-00002` a `F-00021`.
+
+**Resultado con `cocina`:**
+- La API respondió bien a los 20 `POST`, también mientras Cocina estaba detenida.
+- Quedaron 20 pedidos guardados: 9 `listo` y 11 en `error_cocina`. En la base se ven tres errores distintos:
+
+| Pedidos | Estado | Error guardado |
+| --- | --- | --- |
+| 1 a 9 | `listo` (`F-00022` a `F-00030`) | - |
+| 10 a 15 | `error_cocina` | Cocina cerró la conexión sin responder |
+| 16 a 18 | `error_cocina` | Cocina no respondió en 5 s |
+| 19 y 20 | `error_cocina` | No se pudo conectar con cocina en cocina:9000 (gaierror) |
+
+- Al reenviarlos con la misma clave, los 11 pedidos con error siguieron en `error_cocina`.
+
+**Explicación con `api`:** cuando `api-1` dejó de aceptar conexiones, Nginx no pudo
+conectarse y pasó la petición a `api-2`. Esto es posible porque la petición todavía no había
+llegado a `api-1`; Nginx no reintenta un `POST` que ya entregó. Luego dejó de enviarle tráfico
+durante unos segundos. Como los pedidos están en PostgreSQL, `api-2` tenía los mismos datos y el
+cliente no notó nada. Esto confirma que la API se puede escalar y tolera la caída de una réplica
+(ADR-03).
+
+Las líneas `no live upstreams` de 23:31:59 a 23:32:09 son de E2, no de E4: corresponden a los
+segundos posteriores a `docker compose up -d`, cuando las réplicas todavía no aceptaban
+conexiones. El script de E2 reintentaba `/health` hasta que respondieron.
+
+**Explicación con `cocina`:** la API guarda el pedido y responde antes de llamar a Cocina,
+que se llama en segundo plano. Por eso el cliente siempre recibió respuesta y ningún pedido se
+perdió. Los tres errores muestran las etapas de la caída de Cocina:
+
+1. **Pedidos 1 a 9:** Cocina los preparó aunque el `docker stop` ya se había enviado antes del
+   pedido 6. Siguió funcionando unos segundos porque Python, como proceso principal del
+   contenedor, ignora la señal de parada (SIGTERM). Docker esperó su plazo (10 s por defecto) y lo terminó a la fuerza.
+2. **Pedidos 10 a 15:** estaban en preparación (2 s de demora) cuando Cocina fue terminada.
+   La conexión se cortó sin respuesta.
+3. **Pedidos 16 a 18:** Cocina ya no respondía, y la API esperó los 5 s de `COCINA_TIEMPO_ESPERA` antes de marcar el error.
+4. **Pedidos 19 y 20:** el contenedor ya estaba detenido y Docker dejó de resolver el nombre
+   `cocina` (`gaierror`).
+
+En todos los casos la API no se cayó y guardó el motivo del error. Pero los pedidos con error no
+se recuperan: al reenviarlos, la idempotencia devuelve el pedido ya guardado y no lo vuelve a
+mandar a Cocina. Para recuperarlos haría falta un reintento automático, que el sistema no tiene.
+
+**Archivos:**
+- [Script](evidencias/E4_detener_contenedor.ps1)
+- [Salida con api](evidencias/E4_detener_api.txt)
+- [Salida con cocina](evidencias/E4_detener_cocina.txt)
+- [Pedidos E4 en la base de datos](evidencias/E4_detalle_bd.txt)
+- [Log de Nginx](evidencias/E4_logs_proxy.txt)
