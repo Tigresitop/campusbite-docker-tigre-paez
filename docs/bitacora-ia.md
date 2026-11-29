@@ -2,22 +2,23 @@
 
 La bitácora de la Práctica 01 está en [practica01/bitacora-ia.md](practica01/bitacora-ia.md).
 
-## PostgreSQL, ADR-01, ADR-03 y evidencias E2 y E4 (Mateo)
+## PostgreSQL y evidencias E2 y E4 (Mateo)
 
-Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5), con acceso a la carpeta del repositorio.
+Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5).
 
-- **Uso.** Se pidió a la IA pasar los pedidos y las claves de idempotencia de memoria a PostgreSQL, agregar `db` al compose (red `backend`, sin puertos, volumen `pgdata`, `healthcheck`, `depends_on` y `restart`), preparar las evidencias E2 y E4, escribir ADR-01 y ADR-03 y completar el README. Se pidió además que el código fuera lo más sencillo posible.
-- **Decisiones revisadas.**
+- **Uso.** Se pidió a la IA pasar los pedidos y las claves de idempotencia de memoria a PostgreSQL, agregar `db` al compose (red `backend`, sin puertos, volumen `pgdata`, `healthcheck`, `depends_on` y `restart`), preparar las evidencias E2 y E4. Se pidió además que el código fuera lo más sencillo posible.
+
+- **Decisiones revisadas**
   - Una sola tabla `pedidos` con la clave de idempotencia como columna `UNIQUE`, e `INSERT ... ON CONFLICT DO NOTHING` para que dos réplicas no creen el mismo pedido.
   - El esquema en `db/init.sql`, que PostgreSQL ejecuta solo la primera vez. Así las dos réplicas no compiten creando la tabla al arrancar.
   - La contraseña la genera el servicio `clave-db` en un volumen, en lugar de dejarla en `.env` o en el compose.
   - Una conexión a la base por petición, sin pool, por sencillez.
-- **Ejecución.**
+
+- **Ejecucion**
   - La IA adaptó las 28 pruebas para usar la base de datos y las ejecutó contra un PostgreSQL local: pasaron todas.
   - Levantó dos procesos de la API y cocina sobre la misma base. Las consultas alternadas dieron siempre `200`, la clave repetida devolvió el mismo pedido, y 20 `POST` simultáneos con la misma clave crearon un solo pedido.
   - No pudo construir ni levantar los contenedores, porque en su entorno no tenía acceso a Docker Hub. Validó el compose con `docker compose config`.
   - Los scripts de E2 y E4 los ejecuta el equipo en su PC, y los resultados se completan con esas salidas.
-- **Control humano.** Los commits, las ejecuciones de las evidencias y la revisión de los ADR quedan a cargo del equipo.
 
 ## Dockerfiles, compose, Nginx, ADR-02 y evidencias E1 y E3 (John)
 
@@ -35,3 +36,4 @@ Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5), con acceso a la
 - No tuvo en cuenta que el `.gitignore` del proyecto de Mateo ignoraba `.env.example`, y al hacer `git add` salió el error. Lo arreglamos agregando `!.env.example`.
 - No menciono desde el inicio que Nginx resuelve el nombre `api` solo al arrancar, y que al cambiar el número de replicas hay que reiniciar el proxy. Lo notamos despues, al revisar la configuración del cambio de réplicas.
 - Al revisar el ADR-02 me sugirio probar lo de Nginx con 3 réplicas para poder decir "lo vimos al probar"; no lo hicimos, así que dejamos la frase como "lo tuvimos en cuenta".
+- Dentro del proyecto la IA cometió principalmente un error: presentar suposiciones como hechos. Concretamente, que cocina tardaba 10 segundos en morir porque Python ignora la señal de parada fue una deducción de la IA. Encajaba con los datos, pero la IA no lo midió. Esto se verificó después y la explicación se dejó en el código como una "buena respuesta" ante los datos.
