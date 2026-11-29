@@ -20,6 +20,9 @@ Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5).
   - No pudo construir ni levantar los contenedores, porque en su entorno no tenía acceso a Docker Hub. Validó el compose con `docker compose config`.
   - Los scripts de E2 y E4 los ejecuta el equipo en su PC, y los resultados se completan con esas salidas.
 
+- **Casos donde la IA se equivoco**
+  - Dentro del proyecto la IA cometió principalmente un error: presentar suposiciones como hechos. Concretamente, que cocina tardaba 10 segundos en morir porque Python ignora la señal de parada fue una deducción de la IA. Encajaba con los datos, pero la IA no lo midió. Esto se verificó después y la explicación se dejó en el código como una "buena respuesta" ante los datos.
+
 ## Dockerfiles, compose, Nginx, ADR-02 y evidencias E1 y E3 (John)
 
 | # | Qué le pedí | Qué me respondió | Qué hice yo |
@@ -36,4 +39,3 @@ Fecha: 2026-11-28. Herramienta: Claude (modelo Claude Opus 5.5).
 - No tuvo en cuenta que el `.gitignore` del proyecto de Mateo ignoraba `.env.example`, y al hacer `git add` salió el error. Lo arreglamos agregando `!.env.example`.
 - No menciono desde el inicio que Nginx resuelve el nombre `api` solo al arrancar, y que al cambiar el número de replicas hay que reiniciar el proxy. Lo notamos despues, al revisar la configuración del cambio de réplicas.
 - Al revisar el ADR-02 me sugirio probar lo de Nginx con 3 réplicas para poder decir "lo vimos al probar"; no lo hicimos, así que dejamos la frase como "lo tuvimos en cuenta".
-- Dentro del proyecto la IA cometió principalmente un error: presentar suposiciones como hechos. Concretamente, que cocina tardaba 10 segundos en morir porque Python ignora la señal de parada fue una deducción de la IA. Encajaba con los datos, pero la IA no lo midió. Esto se verificó después y la explicación se dejó en el código como una "buena respuesta" ante los datos.
